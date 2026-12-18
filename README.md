@@ -4,9 +4,9 @@
 
 Community integration for heat-recovery ventilation controlled through **wifimodule.eu**. Includes native Home Assistant entities and a **Jeremias** sidebar panel for modes, profiles and weekly programming. No extra hardware is required. This integration depends on the WifiModule cloud and is not a local Modbus integration.
 
-**1.0.0 is the first community release.** Native controls, sensor regulation and programming share the existing integration. Live acceptance on one installation is documented in [Validation](docs/VALIDATION.md); the owner has authorized release. Optional machine-cloud history is not confirmed for every account/equipment and reports unavailability separately from ventilation control. This is not an official Jeremias product. Inclusion in the HACS default catalogue requires a separate maintainer-reviewed submission.
+**Version 1.1.0** introduces an optional independent Airzone Cloud connection, interactive air-quality charts, and a redesigned weekly schedule editor. Existing WifiModule accounts, profiles, modes and sensor-based regulation carry forward. [Release notes](CHANGELOG.md) · [Español](README.es.md) · [Protocol](docs/PROTOCOL.md) · [Validation](docs/VALIDATION.md)
 
-[Español](README.es.md) · [Protocol and coverage](docs/PROTOCOL.md) · [Validation](docs/VALIDATION.md) · [1.0.0 acceptance](docs/RELEASE_1_0_CHECKLIST.md)
+The [Marketplace catalog submission](https://github.com/hacs/default/pull/12282) is awaiting maintainer review. You can already install the integration as a custom repository.
 
 ## Vibe coding disclaimer
 
@@ -18,6 +18,8 @@ This project was developed predominantly through **vibe coding**, using AI agent
 | --- | --- |
 | Setup | UI sign-in; building discovery; multiple installations; multiple units per installation; reauthentication and reconfiguration |
 | Native controls | Fan with seven levels and off; automatic or manual mode; return to schedule; bypass; timed override; five-minute boost; active profile selector |
+| Sensor regulation | Compatible HA sensors from any integration, adjustable thresholds and worst-zone demand, timed Manual return |
+| Optional Airzone Cloud | Independently authenticated AirQ CO₂, TVOC and humidity sensors |
 | Telemetry | Per-unit power, actual speed, boost, bypass, errors, filter counter, last communication and AQS values when valid |
 | Weekly programming | Load a profile; edit daily fixed speeds or saved modes with bypass; copy to multiple days and preview the week; activate profiles; reject stale edits |
 | Profiles | Create, rename and delete inactive profiles |
@@ -29,9 +31,9 @@ Controls act on **every unit in the selected building**, as the website API does
 
 ## Sensor demand control
 
-The existing panel now includes independent Home Assistant Automatic/Manual regulation, real-entity selectors, configurable targets/limits/timing and visible worst-zone diagnostics. First use is Manual with no sensors selected. CO₂ must be ppm; TVOC must be ppb; humidity and higher-is-worse AQI are optional. Raw gases cannot be inferred from AQI. Existing entity IDs and widget operations remain unchanged; direct manual controls pause demand regulation before sending their command.
+The existing panel now includes independent Home Assistant Automatic/Manual regulation, real-entity selectors, configurable targets/limits/timing and visible worst-zone diagnostics. First use is Manual with no sensors selected. CO₂ uses ppm; TVOC accepts ppb or ppm (normalized to ppb); humidity and higher-is-worse AQI are optional. Raw gases cannot be inferred from AQI. Existing entity IDs and widget operations remain unchanged; direct manual controls pause demand regulation before sending their command.
 
-Settings and mode persist across restarts. Automatic commands use renewable 15-minute overrides; loss of healthy data stops renewals. Ambiguous writes disable automatic control until explicit reactivation. See [detailed behavior](docs/AUTOMATIC_CONTROL.md). HACS installation, changing AirQ gas readings, saved settings and a real HA restart have been verified on one installation. Cloud telemetry has confirmed Automatic speed changes and timed return to Automatic. Independent physical actuation, failure recovery and sustained operation remain acceptance items. Update the existing custom repository through HACS; no second integration is required.
+Settings and mode persist across restarts. Automatic commands use renewable 15-minute overrides; loss of healthy data stops renewals. Ambiguous writes disable automatic control until explicit reactivation. See [detailed behavior](docs/AUTOMATIC_CONTROL.md). The independent Airzone connection has been tested by the repository owner on an existing installation. Previous releases also have live evidence for saved settings, restart and timed return to Automatic. See [Validation](docs/VALIDATION.md) for the scope of the tests.
 
 The dashboard shows selected sensors grouped by their registered devices, plus real
 Home Assistant history for 6 hours, 24 hours or 7 days. Sliders include exact numeric
@@ -52,35 +54,38 @@ Jeremias can independently connect to your Airzone Cloud account to read AirQ CO
 3. After the entry reloads, wait for the AirQ entities to appear. Select the desired sensors under **Sensors and thresholds** or in the Jeremias panel.
 4. To change the account or installation, repeat the connection flow. Use **Disconnect Airzone Cloud** to remove its saved credentials. AirQ measurements then become unavailable.
 
-Jeremias owns its own authenticated HTTP client and session, with no access to the official Airzone Cloud integration's credentials or client. Both integrations may be installed simultaneously. The additional traffic to `https://m.airzonecloud.com` is one status request per discovered AirQ per polling cycle (at least 60 seconds between cycles), installation inventory every 15 minutes, plus authentication and token renewal as needed. Requests are serialized and spaced by at least two seconds per connection. HTTP 429 pauses requests for at least five minutes or the returned numeric Retry-After period. Rejected authentication pauses retries for 15 minutes. Credentials stay in the Home Assistant configuration. The optional connection only reads data and failures affect AirQ availability independently of the ventilation cloud. If you have multiple Jeremias entries, connect a given Airzone installation once and select its HA sensors from the other entries.
+Jeremias owns its own authenticated HTTP client and session, with no access to the official Airzone Cloud integration's credentials or client. Both integrations may be installed simultaneously. The additional traffic to `https://m.airzonecloud.com` is one status request per discovered AirQ per polling cycle (at least 60 seconds between cycles), installation inventory every 15 minutes, plus authentication and token renewal as needed. Requests are serialized and spaced by at least two seconds per connection. HTTP 429 pauses requests for at least five minutes or the returned numeric Retry-After period. During background polling, rejected authentication pauses retries for 15 minutes. A failed initial sign-in returns an error on the configuration form. Credentials stay in the Home Assistant configuration. The optional connection only reads data and failures affect AirQ availability independently of the ventilation cloud. If you have multiple Jeremias entries, connect a given Airzone installation once and select its HA sensors from the other entries.
 
-**Upgrading from 1.0.x:** configure Airzone explicitly after updating. Jeremias recognizes previously registered AirQ devices by physical device ID in its own registry and reuses their independent entity identifiers whenever the match is unique, preserving names, history and saved sensor selections. Review sensor availability before relying on Automatic. If a device cannot be matched uniquely, select the newly available entities. Existing general sensors, manual controls and vendor schedules continue to work.
+**Upgrading from 1.0.x:** configure Airzone explicitly after updating. If you already configured Airzone in 1.1.0b1, the saved connection is retained. Jeremias recognizes previously registered AirQ devices by physical device ID in its own registry and reuses their independent entity identifiers whenever the match is unique, preserving names, history and saved sensor selections. Review sensor availability before relying on Automatic. If a device cannot be matched uniquely, select the newly available entities. Existing general sensors, manual controls and vendor schedules continue to work.
 
 ## Requirements
 
-- Home Assistant **2026.9.0 or newer**. Tested locally with 2026.9.3.
+- Home Assistant **2026.9.0 or newer**. Tested with the minimum version and 2026.12.2.
 - An existing WifiModule cloud account with access to the building and paired unit.
 - Internet access from Home Assistant to `https://wifimodule.eu`.
-- HACS is optional. A built-in WifiModule module is sufficient; no additional gateway is used.
+- For optional AirQ readings, an Airzone Cloud account with access to the selected installation and internet access to `https://m.airzonecloud.com`. A built-in WifiModule module is sufficient for ventilation control.
 
 ## Install
 
-### HACS custom repository
+### Marketplace (Home Assistant 2026.11 and newer)
 
-Repository: `https://github.com/JesusMF23/ha-jeremias-wifimodule`.
+1. Open **Settings → Marketplace → Add from link**.
+2. Enter `https://github.com/JesusMF23/ha-jeremias-wifimodule` and add it as an integration. Connect GitHub if prompted.
+3. Open **Jeremias / WifiModule**, install the latest normal release and restart Home Assistant.
 
-1. Open HACS → menu → **Custom repositories**.
-2. Enter that repository URL and select **Integration**.
-3. Download **Jeremias / WifiModule**, selecting the latest normal release. Beta releases are not required from 0.6.0 onward.
-4. Restart Home Assistant.
-5. Go to Settings → Devices & services → Add integration → **Jeremias / WifiModule**.
-6. Enter your WifiModule email/password in the Home Assistant form and select your building. Add the integration again for another building.
+Existing HACS installations migrate to Marketplace automatically. For older Home Assistant versions with HACS, add the same URL under **HACS → Custom repositories**, choose **Integration**, install the normal release and restart. See the [Marketplace documentation](https://www.home-assistant.io/integrations/marketplace/#custom-repositories).
 
-The [default catalogue submission](https://github.com/hacs/default/pull/12282) is pending review. In Home Assistant 2026.11 and later, use Settings → Marketplace and add the repository as a custom repository.
+### Connect your ventilation system
+
+1. Go to **Settings → Devices & services → Add integration → Jeremias / WifiModule**.
+2. Enter your WifiModule email and password, then choose your building. Add another entry for a different building.
+3. Open **Jeremias** in the sidebar. Configure Airzone in the integration options if you want to use its AirQ measurements.
+
+For an existing installation, update in Marketplace or HACS and restart Home Assistant. Keep your existing integration entry and sensor selections.
 
 ### Manual installation
 
-Copy the entire `custom_components/wifimodule` directory into `/config/custom_components/wifimodule`. Do not nest another `wifimodule` directory inside it. Restart Home Assistant. For a new installation, follow steps 5–6 above. When upgrading, back up the existing folder and preserve the integration entry and credentials. No YAML, copied browser cookie or API key is needed.
+Copy the entire `custom_components/wifimodule` directory into `/config/custom_components/wifimodule`. Do not nest another `wifimodule` directory inside it. Restart Home Assistant. For a new installation, follow the ventilation setup steps above. When upgrading, back up the existing folder and preserve the integration entry and credentials. No YAML, copied browser cookie or API key is needed.
 
 The versioned `jeremias-wifimodule-<version>-install.zip` distribution contains the `custom_components` directory and license. Extract it into the Home Assistant configuration directory, preserving that structure.
 
@@ -93,8 +98,8 @@ Native entities appear under the integration's building and unit devices. Open *
 3. Boost's button uses five minutes. Panel boost requires 1–60 minutes. Choose **Return to schedule** to cancel an override.
 4. In **Profiles**, create or select a profile. Open **Weekly schedule** to see all seven days, then select a day and add blocks with a fixed speed (off or 1–7) and a bypass setting. You can also choose a saved mode, for example to use the device's automatic mode. Editing a saved mode affects each schedule that uses it.
 5. Review the timeline and select **Save day**. The first block starts at 00:00, times must be distinct, and each profile allows up to 150 blocks per week.
-6. Select one or more destination days, then use **Copy & save** to replace their schedules with the rows currently in the editor. If a copy stops partway through, the panel lists the confirmed days. Export covers the loaded profile's week and the profile/mode lists, not every profile's week; there is no import/restore feature yet.
-7. Activate the desired profile. A manual override may still take priority: use **Return to schedule** to hand control back to programming.
+6. Open **Choose days**, select one or more destination days using the checkboxes, then use **Copy & save** to replace their schedules with the rows currently in the editor. If a copy stops partway through, the panel lists the confirmed days. Export covers the loaded profile's week and the profile/mode lists, not every profile's week; there is no import/restore feature yet.
+7. Activate the desired profile. The regulation summary shows the active profile in schedule mode. A manual override may still take priority: use **Return to schedule** to hand control back to programming.
 
 In **Controls**, select a point on an air quality chart or use **Explore readings** to see its date, time and values by zone. Gaps indicate unavailable readings.
 
@@ -113,17 +118,17 @@ Use standard Home Assistant fan, select, switch, button and number actions in au
 
 ## Privacy and contributing
 
-Credentials are stored in Home Assistant's config entry, used only by the backend and never sent to the custom frontend. Treat your HA configuration and backups as secret. Diagnostics deliberately exclude credentials, account data, identifiers, names and raw telemetry. Programming exports contain your own names and schedule; review before sharing.
+WifiModule and optional Airzone credentials are stored in Home Assistant's config entry and used by the backend. The custom control panel receives neither credentials nor session tokens. Treat your HA configuration and backups as secret. Diagnostics deliberately exclude credentials, account data, identifiers, names and raw telemetry. Programming exports contain your own names and schedule; review before sharing.
 
 Report a failure with HA/integration versions, a redacted diagnostic file and steps to reproduce. Do not attach cookies, passwords, HAR files or full config entries. Source and tests contain fictional fixtures only.
 
-Development: install `requirements-dev.txt` under Python 3.14, run `pytest -q`, `ruff check .`, and `ruff format --check .`. See [validation](docs/VALIDATION.md) for the remaining release acceptance work.
+Development: install `requirements-dev.txt` under Python 3.14, run `pytest -q`, `ruff check .`, and `ruff format --check .`. Run `npm ci`, `npm test` and `npm run check` for frontend verification. See [validation](docs/VALIDATION.md) for the test results.
 
 MIT licensed. Brand names identify compatible products; no affiliation or endorsement is claimed.
 
 Use **Edit name** on a sensor card to save its device name in Home Assistant. Cards, charts and diagnostics use the name while entity IDs and history remain unchanged. **Cancel** discards the edit.
 
-## Flexible controls (0.5.0b1)
+## Flexible controls
 
 The sensor picker supports HA integrations independently of brand, search and room/area filtering, unclassified-sensor notices and incompatible-unit explanations. CO₂ ppm, VOC ppb/ppm (normalized to ppb), humidity %, and known-scale AQI are supported. Mass VOC is not converted without composition. Up to 32 entities per variable drive common building-wide demand, not individual outlets.
 
@@ -132,12 +137,12 @@ Manual can remain indefinite or return to sensor Automatic/vendor Schedule after
 The independent bypass toggle and native switch preserve Automatic and existing Manual timers. Saved request and reported state remain distinct. No outdoor-temperature cooling algorithm is introduced.
 
 
-## Controls, filter life and releases (0.6.0)
+## Equipment and maintenance
 
 The initial panel groups mode, Manual speed, duration/return and the independent bypass control. Manual controls appear immediately when Manual is selected, before sensor cards and charts. Equipment/maintenance follows the charts. Filter life uses the manufacturer’s remaining-hour register divided by 24 and rounded down, as its website does. A new days-remaining entity preserves the existing hours entity and history. This is a countdown from the equipment, not a prediction from operating hours.
 
-Releases now use plain `X.Y.Z` tags and normal GitHub releases; the manifest, frontend asset version and tag must match. HACS installs releases; the development branch is hidden from its download selector. If an installation used a beta or tracked `main`, download the current normal release through HACS, restart HA and refresh HACS information. Check the installed and available versions on the update entity; do not disable that entity to conceal a mismatch.
+## Releases and support
 
-See [release and maintenance instructions](docs/RELEASING.md). The [default HACS catalogue submission](https://github.com/hacs/default/pull/12282) is awaiting maintainer review.
+Normal releases use matching `X.Y.Z` tags and manifest versions. Marketplace offers updates from GitHub releases. Pre-releases are available to users who enable the repository's pre-release switch. See [release and maintenance instructions](docs/RELEASING.md).
 
-[HACS default catalogue submission (pending review)](https://github.com/hacs/default/pull/12282).
+[Report an issue](https://github.com/JesusMF23/ha-jeremias-wifimodule/issues) · [Catalog submission](https://github.com/hacs/default/pull/12282).

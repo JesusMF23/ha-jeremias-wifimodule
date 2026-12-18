@@ -1,10 +1,16 @@
 # Changelog
 
-## 1.1.0b1
+## 1.1.0
 
 - Optional independent Airzone Cloud connection, with its own credentials, session, authentication, rate limiting, installation discovery, AirQ polling and unload lifecycle. Configure it through Jeremias options with a masked password field. The former borrowed-session bridge and Airzone integration dependency are removed.
 - Preserve existing AirQ registry identities when a unique physical device matches, along with sensor selections, user-defined names and recorded history. Airzone failures are isolated from WifiModule control.
 - Interactive air-quality charts display timestamped readings. Weekly schedules include a visual timeline, fixed speeds and bypass, multi-day copying, an active profile summary, and compatibility with saved Off modes.
+
+The 1.1.0b1 test release was accepted by the repository owner after configuring the new independent Airzone connection on their installation. See [validation](docs/VALIDATION.md).
+
+## 1.0.2
+
+- Removed the previous Airzone bridge from the published release while the optional independent connection was discussed with the catalog reviewer.
 
 ## 1.0.1
 

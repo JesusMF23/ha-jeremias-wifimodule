@@ -1,5 +1,17 @@
 # Validation
 
+## 1.1.0 release readiness
+
+The owner reports that the 1.1.0b1 beta is working after configuring the independent Airzone connection and requested publication and catalog re-review. This is owner-reported acceptance on one installation. Automated tests use fictional device data.
+
+- [Beta validation on f58614c](https://github.com/JesusMF23/ha-jeremias-wifimodule/actions/runs/50244919903): 168 Python tests, 32 frontend tests, formatting and lint checks, minimum/latest Home Assistant, HACS and hassfest all passed. Home Assistant 2026.12.2 was also tested locally.
+- Tested separate authenticated sessions, token refresh, rate limiting, late discovery, invalid readings, isolation from WifiModule, unload and preservation of legacy entity identifiers and user-defined names. The official Airzone integration is no longer a dependency.
+- Tested the initial login with a stalled localhost HTTP server. The flow returned a connection error, retained no credentials and kept the event loop responsive. The initial household connectivity incident was accompanied by host Wi-Fi disconnections and failures across several integrations. There was no observed out-of-memory event in the logs inspected. The owner subsequently confirmed the beta works.
+- Existing scheduling and interactive-chart regressions remain in the suite, including saved Off modes and copying multiple days.
+- Stable 1.1.0 is published by the normal release workflow after validation of the tagged commit. The owner has requested the catalog review described in [HACS #12282](https://github.com/hacs/default/pull/12282).
+
+The earlier release sections below preserve historical evidence, including the former AirQ acquisition method. They refer to their respective releases.
+
 ## 1.0.1 async timezone regression
 
 HACS review [#12282](https://github.com/hacs/default/pull/12282) identified blocking `ZoneInfo` construction during entry setup and controller initialization. Setup now awaits Home Assistant's timezone resolver for both saved and API-discovered names and passes the resolved object into the controller. The configuration, reauthentication and reconfiguration flows use the same async helper. Persisted data remains a timezone name; no entry migration is required.

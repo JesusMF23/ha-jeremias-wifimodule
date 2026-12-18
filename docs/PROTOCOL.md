@@ -73,7 +73,7 @@ The owner does not see machine history exposed in their vendor UI. The existing 
 
 ## Independent Airzone read-only protocol (1.1.0)
 
-The optional client uses the fixed origin `https://m.airzonecloud.com/api/v1/`. The request contracts below were checked against [aioairzone-cloud 0.7.2](https://github.com/Noltari/aioairzone-cloud/blob/0.7.2/aioairzone_cloud/cloudapi.py) and the existing observed AirQ status fields. The new connection still needs authenticated acceptance on physical equipment.
+The optional client uses the fixed origin `https://m.airzonecloud.com/api/v1/`. The request contracts below were checked against [aioairzone-cloud 0.7.2](https://github.com/Noltari/aioairzone-cloud/blob/0.7.2/aioairzone_cloud/cloudapi.py) and the existing observed AirQ status fields. The owner confirmed the independent connection works in 1.1.0b1 on their installation. Automated protocol tests use disposable local HTTP fixtures.
 
 | Request | Contract |
 | --- | --- |
