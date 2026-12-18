@@ -1,5 +1,11 @@
 # Validation
 
+## 1.1.1 passive setup and Manual restoration
+
+The [catalog review](https://github.com/hacs/default/pull/12282) identified that the former paused-state migration claimed Manual at speed 0 even for an empty config entry. Regression tests reproduced a `unit-config` write after the first advancing heartbeat on a newly set up Home Assistant entry, with equipment reporting speed 4. They also reproduced the failure for legacy paused options.
+
+The corrected setup is passive unless a valid saved active Manual hold or previously enabled sensor Automatic exists. Tests exercise missing/invalid speeds, inactive saved holds, legacy options, settings-only edits, explicit Manual selection, invalid telemetry, and exact saved-speed restoration after fresh communication, including saved Off. The real setup/controller tests use simulated vendor responses and assert zero cloud writes on passive entries. No physical equipment commands are used for this regression.
+
 ## 1.1.0 release readiness
 
 The owner reports that the 1.1.0b1 beta is working after configuring the independent Airzone connection and requested publication and catalog re-review. This is owner-reported acceptance on one installation. Automated tests use fictional device data.

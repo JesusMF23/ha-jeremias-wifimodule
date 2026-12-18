@@ -26,6 +26,8 @@ All paths below are relative to `https://wifimodule.eu/api/`.
 
 Manual speed: 0=off, 1–7=levels, 8=boost. Mode is `manual` or `auto`; bypass is JSON boolean. `switch` is `never` or building-local `YYYY-MM-DD HH:mm`. The integration adds a bounded boost requirement (1–60 minutes).
 
+Since 1.1.1, setup and subsequent fresh polling do not acquire Manual ownership for new entries or legacy paused options. Automatic Manual restoration requires an active saved hold with a valid integer speed 0–7 and fresh equipment communication. Without that saved hold, the user must explicitly select a regulation mode. Explicit Manual selection can capture a valid reported speed; missing data does not generate an Off write.
+
 Observed registers: `fil` filter counter, `err` error code, `bst` boost flag, `byp` bypass flag, `spe` speed, `pwr` power, `moa` automatic/manual. AQS type 1 is CO₂ (ppm), type 2 humidity (tenths of percent), type 3 radon (Bq/m³). Raw AQS values below 10 are treated as unknown, following web display behavior; unsupported types are unknown. Register interpretations beyond the supplied status capture are based on web source and require model-specific acceptance.
 
 AQS sensor metadata initializes at the first valid type. If the physical sensor type later changes, values stay unknown until reload so different physical quantities cannot be mixed silently in long-term statistics. After a deliberate physical sensor-type change, review/remove old HA statistics before adopting the new type.

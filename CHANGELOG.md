@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- Fix unsolicited Manual ownership on a new config entry or a legacy paused entry without a saved speed. Setup and subsequent polling leave existing ventilation control in place until the user selects a mode.
+- Restore only explicitly active Manual holds with a valid persisted integer speed (0–7), after fresh equipment communication. An absent, invalid or inactive speed never becomes a default Off command. Editing regulation settings alone keeps passive entries passive.
+- Add setup/controller and option-restoration regressions, and update the English and Spanish documentation.
+
 ## 1.1.0
 
 - Optional independent Airzone Cloud connection, with its own credentials, session, authentication, rate limiting, installation discovery, AirQ polling and unload lifecycle. Configure it through Jeremias options with a masked password field. The former borrowed-session bridge and Airzone integration dependency are removed.

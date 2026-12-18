@@ -55,7 +55,7 @@ class AutomaticControl:
         self.bypass_requested = (
             stored.get("bypass") if type(stored.get("bypass")) is bool else None
         )
-        self.status = "warming_up" if self.enabled else stored.get("reason", "manual")
+        self.status = "warming_up" if self.enabled else stored.get("reason", "paused")
         self.engine = DemandEngine(self.settings)
         self.signal = f"wifimodule_automatic_{self.entry.entry_id}"
         self.decision = None
@@ -130,7 +130,8 @@ class AutomaticControl:
             new_sensors,
             new_enabled,
         )
-        self.status = "warming_up" if self.enabled else "manual"
+        if self.enabled:
+            self.status = "warming_up"
         self.engine = DemandEngine(self.settings)
         if self.last_sent is not None:
             self.engine.last_sent = self.last_sent
