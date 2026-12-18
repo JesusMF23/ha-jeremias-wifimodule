@@ -10,19 +10,31 @@ ACK_SECONDS = 180
 class ManualControl:
     def __init__(self, automatic, stored):
         self.auto = automatic
-        # Legacy "Manual" meant only paused. With no saved speed, start off.
+        # Fresh entries and legacy paused Manual never owned equipment control.
+        # Restore only an explicitly active hold with a valid persisted speed.
         saved = stored.get("manual", {})
-        legacy = "manual" not in stored and stored.get("reason", "manual") == "manual"
-        self.active = not automatic.enabled and (saved.get("active") is True or legacy)
-        speed = saved.get("speed", 0)
-        self.speed = speed if type(speed) is int and 0 <= speed <= 7 else None
-        self.return_to = saved.get("return_to", "none")
-        self.expires_at = saved.get("expires_at")
+        if not isinstance(saved, dict):
+            saved = {}
+        speed = saved.get("speed")
+        self.active = (
+            not automatic.enabled
+            and saved.get("active") is True
+            and type(speed) is int
+            and 0 <= speed <= 7
+        )
+        self.speed = speed if self.active else None
+        self.return_to = saved.get("return_to", "none") if self.active else "none"
+        self.expires_at = saved.get("expires_at") if self.active else None
         self.pending = self.active
         self.sent_at = None
         self.awaiting = False
         if self.active:
             automatic.status = "manual_pending"
+        elif not automatic.enabled and (
+            saved.get("active") is True
+            or automatic.status in ("manual", "manual_pending", "manual_awaiting")
+        ):
+            automatic.status = "paused"
 
     def snapshot(self):
         return {

@@ -1,5 +1,6 @@
 """Manual ownership, restart and explicit release regressions."""
 
+import pytest
 from test_automatic import make_auto
 
 from custom_components.wifimodule.api import DeviceError
@@ -16,16 +17,17 @@ async def test_manual_selection_takes_current_speed_without_expiry():
     assert c.config_entry.options["automatic"]["manual"]["speed"] == 2
 
 
-async def test_restart_restores_saved_off_only_after_fresh_communication():
+@pytest.mark.parametrize("speed", [0, 3, 7])
+async def test_restart_restores_exact_saved_speed_only_after_fresh_communication(speed):
     a, c, _ = make_auto(False)
-    c.config_entry.options["automatic"]["manual"] = {"active": True, "speed": 0}
+    c.config_entry.options["automatic"]["manual"] = {"active": True, "speed": speed}
     a = AutomaticControl(a.hass, c)
     c.controller.ready = False
     await a.tick(0)
     c.controller.control.assert_not_awaited()
     c.controller.ready = True
     await a.tick(10)
-    assert c.controller.control.call_args.kwargs["speed"] == 0
+    assert c.controller.control.call_args.kwargs["speed"] == speed
     assert c.controller.control.call_args.kwargs["duration"] == 0
     await a.tick(20)
     assert c.controller.control.await_count == 1
@@ -78,12 +80,89 @@ async def test_manual_ack_timeout_does_not_claim_a_successful_hold():
     assert not a.manual_control.active
 
 
-async def test_legacy_paused_manual_defaults_to_off_on_first_restart():
+@pytest.mark.parametrize(
+    "options",
+    [
+        {},
+        {"automatic": {}},
+        {"automatic": {"enabled": False}},
+        {"automatic": {"enabled": False, "reason": "manual"}},
+        {"automatic": {"manual": None}},
+        {
+            "automatic": {
+                "manual": {
+                    "active": True,
+                    "expires_at": "2020-01-01T00:00:00+00:00",
+                    "return_to": "schedule",
+                }
+            }
+        },
+        {"automatic": {"manual": {"active": True}}},
+        {"automatic": {"manual": {"active": True, "speed": None}}},
+        {
+            "automatic": {
+                "reason": "manual_pending",
+                "manual": {"active": True, "speed": None},
+            }
+        },
+        {"automatic": {"manual": {"active": True, "speed": True}}},
+        {"automatic": {"manual": {"active": True, "speed": -1}}},
+        {"automatic": {"manual": {"active": True, "speed": 8}}},
+        {"automatic": {"manual": {"active": True, "speed": "0"}}},
+        {"automatic": {"manual": {"active": False, "speed": 0}}},
+    ],
+)
+async def test_no_saved_active_speed_never_claims_manual_on_restart(options):
     a, c, _ = make_auto(False)
-    c.config_entry.options["automatic"].pop("manual", None)
+    c.config_entry.options = options
     restored = AutomaticControl(a.hass, c)
+    c.controller.ready = False
+    await restored.tick(0)
+    c.controller.ready = True
     await restored.tick(10)
-    assert c.controller.control.call_args.kwargs["speed"] == 0
+    await restored.tick(500)
+    c.controller.control.assert_not_awaited()
+    assert not restored.manual_control.active
+    assert restored.snapshot["manual_speed"] is None
+    assert restored.status == "paused"
+    # Saving sensor thresholds is not a request to take ownership.
+    await restored.configure(settings={"co2_target": 850})
+    restarted = AutomaticControl(a.hass, c)
+    await restarted.tick(1000)
+    c.controller.control.assert_not_awaited()
+    assert restarted.mode == "schedule"
+    assert restarted.status == "paused"
+
+
+async def test_manual_selection_without_valid_speed_never_writes_or_restores():
+    a, c, _ = make_auto(False)
+    c.controller.data["units"][0]["values"].pop("spe")
+    await a.configure(enabled=False)
+    await a.tick(10)
+    c.controller.control.assert_not_awaited()
+    assert c.config_entry.options["automatic"]["manual"]["speed"] is None
+    restored = AutomaticControl(a.hass, c)
+    c.controller.data["units"][0]["values"]["spe"] = 4
+    await restored.tick(20)
+    c.controller.control.assert_not_awaited()
+    assert not restored.manual_control.active
+    assert restored.status == "paused"
+
+
+async def test_passive_entry_can_explicitly_select_manual_after_fresh_communication():
+    a, c, _ = make_auto(False)
+    c.config_entry.options = {}
+    restored = AutomaticControl(a.hass, c)
+    c.controller.ready = False
+    await restored.tick(0)
+    await restored.configure(enabled=False)
+    await restored.tick(10)
+    c.controller.control.assert_not_awaited()
+    c.controller.ready = True
+    c.controller.data["units"][0]["values"]["spe"] = 4
+    await restored.tick(20)
+    assert c.controller.control.call_args.kwargs["speed"] == 4
+    assert c.config_entry.options["automatic"]["manual"]["speed"] == 4
 
 
 async def test_setting_edit_cancels_only_unsent_manual_attempt_and_requeues_it():

@@ -51,10 +51,11 @@ async def setup_entry(tmp_path):
                 {
                     "id": 1,
                     "name": "Test",
+                    "manual_active": False,
                     "units": [
                         {
                             "id": 2,
-                            "status": "pwr:0,spe:4,byp:0,moa:0",
+                            "status": "pwr:1,spe:4,byp:0,moa:0,err:0,bst:0",
                             "last_comm": f"2026-03-29 03:00:{status_reads:02d}",
                         }
                     ],
@@ -101,6 +102,47 @@ async def test_setup_resolves_saved_and_discovered_timezone_asynchronously(
         _expires_at="2026-03-29T01:30:00+00:00",
     )
     assert controller.last_control["switch"] == "2026-03-29 03:30"
+
+
+@pytest.mark.parametrize(
+    "options",
+    [{}, {"automatic": {"enabled": False, "reason": "manual"}}],
+)
+async def test_setup_and_fresh_heartbeat_do_not_take_unsolicited_manual_control(
+    setup_entry, options
+):
+    hass, entry, api = setup_entry
+    hass.config_entries.async_update_entry(entry, options=options)
+    assert await async_setup_entry(hass, entry)
+    coordinator = entry.runtime_data
+    await coordinator.automatic.tick(0)
+    assert not coordinator.controller.ready
+    await coordinator.async_refresh()
+    assert coordinator.controller.ready
+    assert coordinator.automatic.snapshot["actual_speed"] == 4
+    await coordinator.automatic.tick(10)
+    await coordinator.automatic.tick(20)
+    api.write.assert_not_awaited()
+    assert not coordinator.automatic.manual_control.active
+    assert coordinator.automatic.mode == "schedule"
+
+
+@pytest.mark.parametrize("speed", [0, 3])
+async def test_setup_restores_only_the_saved_manual_speed(setup_entry, speed):
+    hass, entry, api = setup_entry
+    hass.config_entries.async_update_entry(
+        entry, options={"automatic": {"manual": {"active": True, "speed": speed}}}
+    )
+    assert await async_setup_entry(hass, entry)
+    coordinator = entry.runtime_data
+    await coordinator.automatic.tick(0)
+    api.write.assert_not_awaited()
+    await coordinator.async_refresh()
+    await coordinator.automatic.tick(10)
+    api.write.assert_awaited_once()
+    endpoint, payload = api.write.call_args.args
+    assert endpoint == "unit-config"
+    assert payload["speed"] == speed and payload["switch"] == "never"
 
 
 @pytest.mark.parametrize("stored", [None, "Unknown/Timezone", "", 42])

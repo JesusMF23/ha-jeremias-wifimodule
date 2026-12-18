@@ -2,7 +2,7 @@
 
 Integración comunitaria con entidades nativas y un panel **Jeremias** para controlar el recuperador y editar la programación de wifimodule.eu. **No requiere hardware adicional, pero sí Internet y la nube del fabricante.**
 
-La **versión 1.1.0** incorpora una conexión opcional e independiente a Airzone Cloud, gráficas interactivas de calidad del aire y un nuevo editor de horarios semanales. Conserva las cuentas de WifiModule, los perfiles, modos y la regulación por sensores existentes.
+La **versión 1.1.1** corrige la toma de control Manual al configurar o migrar la integración. Una entrada nueva o un Manual antiguo en pausa sin velocidad guardada deja la ventilación bajo su control existente hasta que elijas un modo de regulación. La versión 1.1.0 incorporó una conexión opcional e independiente a Airzone Cloud, gráficas interactivas de calidad del aire y un nuevo editor de horarios semanales. Conserva las cuentas de WifiModule, los perfiles, modos y la regulación por sensores existentes.
 
 [English](README.md) · [Cambios](CHANGELOG.md) · [Protocolo](docs/PROTOCOL.md) · [Validación](docs/VALIDATION.md)
 
@@ -77,7 +77,7 @@ Descomprime el ZIP de la release en `/config`. Debe quedar `/config/custom_compo
 
 Al arrancar se espera a que avance la última comunicación del equipo. Si la nube devuelve datos antiguos, los controles seguirán indisponibles. Diez minutos sin avance vuelven a bloquearlos.
 
-Las velocidades manuales **0–7 se mantienen sin caducidad** y se guardan para restaurarlas tras reiniciar, esperando comunicación reciente. **0 es apagado**. Al migrar un Manual antiguo sin velocidad guardada se usa 0. Manual también permite volver tras X minutos u horas al Automático de HA o al Horario Jeremias. La fecha de retorno se conserva al reiniciar. Boost y el automático propio del equipo mantienen sus temporizadores. Boost dura cinco minutos desde su botón y permite de uno a sesenta en el panel.
+Las velocidades manuales **0–7 se mantienen sin caducidad** y se guardan para restaurarlas tras reiniciar, esperando comunicación reciente. **0 es apagado**. Una entrada nueva o un Manual antiguo en pausa sin una velocidad activa válida guardada permanece sin tomar el control, incluso tras recibir datos recientes o reiniciar. Al elegir Manual explícitamente se captura la velocidad comunicada por el equipo cuando hay datos válidos y recientes. Si se reinicia antes de capturar una velocidad, vuelve a elegir Manual. Manual también permite volver tras X minutos u horas al Automático de HA o al Horario Jeremias. La fecha de retorno se conserva al reiniciar. Boost y el automático propio del equipo mantienen sus temporizadores. Boost dura cinco minutos desde su botón y permite de uno a sesenta en el panel.
 
 Para programar:
 

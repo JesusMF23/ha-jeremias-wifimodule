@@ -61,7 +61,7 @@ async def test_paused_control_never_sends_even_with_high_demand():
     await a.tick(0)
     await a.tick(1000)
     c.controller.control.assert_not_awaited()
-    assert a.status == "manual"
+    assert a.status == "paused"
 
 
 async def test_automatic_fast_rise_uses_existing_controller_with_expiring_lease():
