@@ -46,7 +46,7 @@ AQS sensor metadata initializes at the first valid type. If the physical sensor 
 
 These programming requests are **source-confirmed, not yet authenticated acceptance-tested**.
 
-Mode data: `name`, six-digit hex `color`, `speed` clamped 1–7, `off` and `boost` booleans, `bypass` numeric 0/1, and `mode` manual/auto. Add includes `building_id`; edit includes `id`; delete only `id`. The panel uses conceptual speeds 0 and 8, converted to the website's `off`/`boost` flags by the backend.
+Mode writes use `name`, six-digit hex `color`, `speed` clamped 1–7, `off` and `boost` booleans, `bypass` numeric 0/1, and `mode` manual/auto. Add includes `building_id`; edit includes `id`; delete only `id`. The panel uses conceptual speeds 0 and 8, converted to the website's `off`/`boost` flags by the backend. An authenticated panel export confirmed that saved Off modes can read back as `speed: 0` without a populated `off` flag.
 
 Days: 0 Sunday, 1 Monday … 6 Saturday. `time` is minutes from midnight. Read rows use `mode_id`; write rows use `mode`. Each write replaces a full day. The first row must start at zero; times strictly increase; mode IDs must belong to the building. The integration rejects more than 150 changes in a week.
 
@@ -70,3 +70,17 @@ HTTP 401/403 and JSON `err:"permissions"` allow one session renewal and one retr
 ## 1.0.0 history scope
 
 The owner does not see machine history exposed in their vendor UI. The existing chart query is retained for compatible installations, but is optional and not claimed as accepted on that account. Query failures have a dedicated unavailable state and never imply that a ventilation command failed. HA Recorder air-quality charts are independent.
+
+## Independent Airzone read-only protocol (1.1.0)
+
+The optional client uses the fixed origin `https://m.airzonecloud.com/api/v1/`. The request contracts below were checked against [aioairzone-cloud 0.7.2](https://github.com/Noltari/aioairzone-cloud/blob/0.7.2/aioairzone_cloud/cloudapi.py) and the existing observed AirQ status fields. The owner confirmed the independent connection works in 1.1.0b1 on their installation. Automated protocol tests use disposable local HTTP fixtures.
+
+| Request | Contract |
+| --- | --- |
+| POST `auth/login` | `{email,password}` returns token and refreshToken |
+| GET `auth/refreshToken/{refreshToken}` | Bearer authentication, returns renewed tokens |
+| GET `installations` | Installation IDs and names |
+| GET `installations/{id}` | Groups and devices, filter type az_airqsensor |
+| GET `devices/{id}/status?installation_id=ID` | Fresh measured aq_co2, aq_tvoc, humidity, connection and measurement flags |
+
+The client never sends equipment commands. Discovery and polling use the selected installation only. No raw payloads or authentication material are recorded by the integration.

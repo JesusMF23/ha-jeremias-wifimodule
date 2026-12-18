@@ -7,10 +7,10 @@ from homeassistant.components import panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.exceptions import HomeAssistantError
 
-from .api import ApiError
+from .api import ApiError, ScheduleError
 from .const import DOMAIN, VERSION
 from .demand import PARAMETERS
-from .models import integer, revision
+from .models import integer, managed_schedule_mode, revision
 from .panel_sensors import sensor_catalogue
 
 OPERATIONS = [
@@ -21,6 +21,7 @@ OPERATIONS = [
     "control",
     "activate",
     "edit_day",
+    "edit_days",
     "profile",
     "mode",
     "history",
@@ -57,8 +58,18 @@ async def dispatch(hass, message):
             raise ValueError("Unknown automatic setting")
         if data:
             await coordinator.automatic.configure(**data)
+        active_profile_id = coordinator.data.get("profile_id")
         return {
             **coordinator.automatic.snapshot,
+            "active_profile_name": next(
+                (
+                    profile.get("name")
+                    for profile in coordinator.profiles
+                    if active_profile_id is not None
+                    and profile.get("id") == active_profile_id
+                ),
+                None,
+            ),
             "units": unit_summaries(coordinator),
             "candidates": sensor_catalogue(
                 hass, coordinator.automatic.settings.stale_seconds
@@ -97,17 +108,20 @@ async def dispatch(hass, message):
             "profiles": [{k: p.get(k) for k in ("id", "name")} for p in profiles],
             "modes": [
                 {
-                    k: m.get(k)
-                    for k in (
-                        "id",
-                        "name",
-                        "color",
-                        "speed",
-                        "mode",
-                        "bypass",
-                        "off",
-                        "boost",
-                    )
+                    **{
+                        k: m.get(k)
+                        for k in (
+                            "id",
+                            "name",
+                            "color",
+                            "speed",
+                            "mode",
+                            "bypass",
+                            "off",
+                            "boost",
+                        )
+                    },
+                    "schedule_speed": managed_schedule_mode(m),
                 }
                 for m in modes
             ],
@@ -138,6 +152,17 @@ async def dispatch(hass, message):
             data["rows"],
             data["revision"],
         )
+    if operation == "edit_days":
+        try:
+            return await coordinator.command(
+                control.edit_days,
+                data["profile_id"],
+                data["days"],
+                data["rows"],
+                data["revision"],
+            )
+        except ScheduleError as err:
+            return {"error": err.code, "saved_days": err.saved_days}
     if operation in ("profile", "mode"):
         method = (
             control.mutate_profile if operation == "profile" else control.mutate_mode

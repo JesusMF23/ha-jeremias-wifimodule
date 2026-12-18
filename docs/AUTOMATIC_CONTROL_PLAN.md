@@ -32,7 +32,9 @@ The inspected Airzone installation exposes humidity/AQI but no CO₂/TVOC state 
 - Restored mode must not replay an old timer or old demand sample.
 - Cloud schedule fallback and physical command acknowledgement must remain visible limitations.
 
-## AirQ gas adapter — confirmed diagnostic follow-up
+## Historical AirQ gas adapter (0.3.0b1–1.0.1)
+
+The original session-sharing approach below was superseded by the independent connection in 1.1.0. See [current architecture](DESIGN.md#independent-airzone-cloud-110) and [configuration](../README.md#optional-airzone-cloud-readings).
 
 The supplied diagnostic contains `aq_co2` and `aq_tvoc` for both actual AirQ devices. The core integration discards those fields. Its WebSocket diagnostic cache retains initial full snapshots, so repeated reads of that cache must not masquerade as fresh gas samples.
 

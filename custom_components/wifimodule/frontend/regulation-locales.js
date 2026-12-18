@@ -1,5 +1,7 @@
 export const regulationLocales = {
   en: {
+    historyExplore: "Explore readings",
+    historyClose: "Close reading",
     afterManual: "After Manual",
     noLimit: "No time limit",
     durationLabel: "Duration",
@@ -100,6 +102,7 @@ export const regulationLocales = {
     actual: "Reported speed",
     target: "Target speed",
     source: "Demand source",
+    activeProfile: "Active profile",
     noSource: "No valid demand source yet.",
     wait: "Time remaining",
     invalid: "Unavailable, old or incompatible sensors",
@@ -158,6 +161,8 @@ export const regulationLocales = {
     },
   },
   es: {
+    historyExplore: "Explorar lecturas",
+    historyClose: "Cerrar lectura",
     afterManual: "Después del Manual",
     noLimit: "Sin límite de tiempo",
     durationLabel: "Duración",
@@ -257,6 +262,7 @@ export const regulationLocales = {
     actual: "Velocidad reportada",
     target: "Velocidad objetivo",
     source: "Origen de la demanda",
+    activeProfile: "Perfil activo",
     noSource: "Todavía no hay una demanda válida.",
     wait: "Tiempo restante",
     invalid: "Sensores ausentes, antiguos o incompatibles",

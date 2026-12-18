@@ -67,7 +67,6 @@ async def setup_entry(tmp_path):
     with (
         patch("custom_components.wifimodule.async_create_clientsession"),
         patch("custom_components.wifimodule.WifiModuleApi", return_value=api),
-        patch("custom_components.wifimodule.async_acquire_bridge", return_value=None),
         patch.object(hass.config_entries, "async_forward_entry_setups"),
     ):
         try:
@@ -133,3 +132,58 @@ async def test_discovery_resolves_timezone_asynchronously_and_keeps_name():
     resolve.assert_awaited_once_with("Europe/Madrid")
     assert data["timezone"] == "Europe/Madrid"
     assert data["unit_ids"] == [2]
+
+
+async def test_optional_airzone_uses_separate_session_and_unloads_after_failure(
+    setup_entry,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        "custom_components.wifimodule.airzone_coordinator.POLL_SECONDS", 0
+    )
+    from custom_components.wifimodule import async_unload_entry
+    from custom_components.wifimodule.airzone_api import AirzoneError
+    from custom_components.wifimodule.airzone_sensor import async_setup_airq
+
+    hass, entry, _ = setup_entry
+    hass.config_entries.async_update_entry(
+        entry,
+        options={
+            "airzone": {
+                "username": "airzone@example.invalid",
+                "password": "airzone-test-only",
+                "installation_id": "home",
+            }
+        },
+    )
+    from unittest.mock import Mock
+
+    wifi_session, airzone_session = Mock(), Mock()
+    airzone_api = Mock(
+        devices=AsyncMock(side_effect=AirzoneError("offline")), session=airzone_session
+    )
+    with (
+        patch(
+            "custom_components.wifimodule.async_create_clientsession",
+            side_effect=[wifi_session, airzone_session],
+        ),
+        patch(
+            "custom_components.wifimodule.AirzoneApi", return_value=airzone_api
+        ) as client,
+        patch.object(hass.config_entries, "async_unload_platforms", return_value=True),
+    ):
+        assert await async_setup_entry(hass, entry)
+        coordinator = entry.runtime_data
+        client.assert_called_once_with(
+            airzone_session, "airzone@example.invalid", "airzone-test-only"
+        )
+        await async_setup_airq(hass, entry, Mock())
+        await coordinator.airq.async_refresh()
+        assert not coordinator.airq.last_update_success
+        assert coordinator.last_update_success
+        assert await async_unload_entry(hass, entry)
+        # HA invokes registered unload callbacks after the platform unload.
+        await entry._async_process_on_unload(hass)
+        airzone_session.detach.assert_called_once()
+        wifi_session.detach.assert_not_called()
+        await coordinator.async_shutdown()
