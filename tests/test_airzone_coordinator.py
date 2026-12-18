@@ -222,6 +222,9 @@ async def test_late_discovery_creates_entities_once_and_removed_device_unavailab
         "custom_components.wifimodule.airzone_coordinator.DISCOVERY_SECONDS", 0
     )
     hass, entry, wifi = setup(tmp_path)
+    await hass.config_entries.async_initialize()
+    with patch.object(hass.config_entries, "async_setup", return_value=True):
+        await hass.config_entries.async_add(entry)
     api = Mock(
         devices=AsyncMock(return_value={}), status=AsyncMock(return_value=STATUS)
     )
