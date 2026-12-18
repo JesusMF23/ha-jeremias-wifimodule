@@ -231,7 +231,7 @@
   },
   "options": {
     "step": {
-      "init": {
+      "regulation": {
         "title": "Sensor regulation",
         "description": "CO₂: ppm. TVOC: ppb only. Humidity: %. AQI is optional and higher must mean worse; confirm its scale before selecting it. Empty groups are ignored.",
         "data": {
@@ -257,10 +257,42 @@
           "minimum_interval": "Minimum command interval (seconds)",
           "stale_seconds": "Maximum sensor age (seconds)"
         }
+      },
+      "init": {
+        "title": "Configure Jeremias",
+        "menu_options": {
+          "regulation": "Sensors and thresholds",
+          "airzone": "Connect or change Airzone Cloud",
+          "airzone_disconnect": "Disconnect Airzone Cloud"
+        }
+      },
+      "airzone": {
+        "title": "Connect Airzone Cloud",
+        "description": "Optional read-only connection for CO₂, TVOC and humidity. Enter your Airzone credentials. This adds requests to your account, including when you already use the official integration.",
+        "data": {
+          "username": "Airzone email",
+          "password": "Airzone password"
+        }
+      },
+      "airzone_installation": {
+        "title": "Choose Airzone installation",
+        "description": "Select the installation containing your AirQ sensors.",
+        "data": {
+          "installation_id": "Installation"
+        }
+      },
+      "airzone_disconnect": {
+        "title": "Disconnect Airzone Cloud",
+        "description": "This removes the Airzone credentials stored by Jeremias. AirQ sensors will stop receiving data. Review regulation sensor selections if you use them."
       }
     },
     "error": {
-      "invalid_automatic_config": "Check sensor units and ranges: minimum ≤ maximum, target < full demand, and fall times ≥ rise times."
+      "invalid_automatic_config": "Check sensor units and ranges: minimum ≤ maximum, target < full demand, and fall times ≥ rise times.",
+      "airzone_invalid_auth": "Airzone credentials rejected.",
+      "airzone_cannot_connect": "Could not read the Airzone account.",
+      "airzone_rate_limited": "Airzone has limited requests. Try again later.",
+      "airzone_no_installations": "No installations are available.",
+      "airzone_already_configured": "This Airzone installation is already connected to another Jeremias entry. You can select its sensors from this entry."
     }
   }
 }

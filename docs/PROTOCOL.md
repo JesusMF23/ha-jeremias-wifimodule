@@ -70,3 +70,17 @@ HTTP 401/403 and JSON `err:"permissions"` allow one session renewal and one retr
 ## 1.0.0 history scope
 
 The owner does not see machine history exposed in their vendor UI. The existing chart query is retained for compatible installations, but is optional and not claimed as accepted on that account. Query failures have a dedicated unavailable state and never imply that a ventilation command failed. HA Recorder air-quality charts are independent.
+
+## Independent Airzone read-only protocol (1.1.0)
+
+The optional client uses the fixed origin `https://m.airzonecloud.com/api/v1/`. The request contracts below were checked against [aioairzone-cloud 0.7.2](https://github.com/Noltari/aioairzone-cloud/blob/0.7.2/aioairzone_cloud/cloudapi.py) and the existing observed AirQ status fields. The new connection still needs authenticated acceptance on physical equipment.
+
+| Request | Contract |
+| --- | --- |
+| POST `auth/login` | `{email,password}` returns token and refreshToken |
+| GET `auth/refreshToken/{refreshToken}` | Bearer authentication, returns renewed tokens |
+| GET `installations` | Installation IDs and names |
+| GET `installations/{id}` | Groups and devices, filter type az_airqsensor |
+| GET `devices/{id}/status?installation_id=ID` | Fresh measured aq_co2, aq_tvoc, humidity, connection and measurement flags |
+
+The client never sends equipment commands. Discovery and polling use the selected installation only. No raw payloads or authentication material are recorded by the integration.

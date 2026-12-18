@@ -7,7 +7,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.util import dt as dt_util
 
-from .airzone_bridge import async_acquire_bridge, async_release_bridge
+from .airzone_api import AirzoneApi
+from .airzone_coordinator import AirQCoordinator
 from .api import ApiError, AuthError, WifiModuleApi
 from .automatic import AutomaticControl
 from .const import DOMAIN, PLATFORMS
@@ -56,12 +57,18 @@ async def async_setup_entry(hass, entry):
     coordinator = Coordinator(hass, entry, controller)
     await coordinator.async_config_entry_first_refresh()
     coordinator.automatic = AutomaticControl(hass, coordinator)
-    coordinator.airq = await async_acquire_bridge(hass, entry)
-
-    async def release_airq():
-        await async_release_bridge(hass, entry)
-
-    entry.async_on_unload(release_airq)
+    coordinator.airq = None
+    if airzone := entry.options.get("airzone"):
+        airzone_session = async_create_clientsession(
+            hass, cookie_jar=CookieJar(), auto_cleanup=False
+        )
+        coordinator.airq = AirQCoordinator(
+            hass,
+            AirzoneApi(airzone_session, airzone["username"], airzone["password"]),
+            airzone["installation_id"],
+        )
+        entry.async_on_unload(coordinator.airq.async_shutdown)
+        await coordinator.airq.async_register_shutdown()
     entry.runtime_data = coordinator
     hass.data[DOMAIN]["entries"][entry.entry_id] = coordinator
     try:

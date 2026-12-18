@@ -75,7 +75,7 @@ async def test_options_form_contains_actual_entity_selectors_and_all_settings(tm
     flow = WifiModuleOptionsFlow()
     flow.hass = hass
     with patch.object(type(flow), "config_entry", property(lambda _self: entry)):
-        form = await flow.async_step_init()
+        form = await flow.async_step_regulation()
     assert form["type"] == "form"
     schema = form["data_schema"]
     keys = {str(k) for k in schema.schema}
@@ -115,9 +115,9 @@ async def test_options_remain_editable_when_cloud_setup_has_failed(tmp_path):
     flow = WifiModuleOptionsFlow()
     flow.hass = hass
     with patch.object(type(flow), "config_entry", property(lambda _self: entry)):
-        form = await flow.async_step_init()
+        form = await flow.async_step_regulation()
         assert form["type"] == "form"
-        result = await flow.async_step_init(
+        result = await flow.async_step_regulation(
             {
                 **c.automatic.settings.as_dict(),
                 "co2_sensors": ["sensor.zone"],

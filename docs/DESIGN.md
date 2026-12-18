@@ -88,3 +88,7 @@ The normal-release channel uses canonical X.Y.Z tags matched to manifest/VERSION
 ## Bypass ownership (0.6.1)
 
 Saved Automatic bypass preference is not an active Schedule request. Snapshots expose an effective request only while HA owns Automatic/Manual. Manual takeover captures fresh reported bypass with speed instead of replaying a prior preference. A mismatch is pending only for 180 seconds after an actual command timestamp; afterward it is explicitly unconfirmed. A shared frontend presentation function handles initial render and polling consistently. Preference persistence, finite Automatic leases and independent Manual deadlines remain unchanged.
+
+## Independent Airzone Cloud (1.1.0)
+
+The optional AirQ client and coordinator are owned by one WifiModule entry. The options menu permits explicit account and installation selection or disconnection. The runtime starts discovery asynchronously after adding normal sensors. The coordinator handles independent availability and cancels pending requests before detaching its session at unload or shutdown. Legacy AirQ identities are matched only against this entry's own device registry; the old source identifier is opaque. The demand engine uses ordinary HA state entities and retains its existing safety/ownership logic. The regular WifiModule setup, timezone resolution and control path have no dependency on the Airzone API.

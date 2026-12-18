@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0b1
+
+- Optional independent Airzone Cloud connection, with its own credentials, session, authentication, rate limiting, installation discovery, AirQ polling and unload lifecycle. Configure it through Jeremias options with a masked password field. The former borrowed-session bridge and Airzone integration dependency are removed.
+- Preserve existing AirQ registry identities when a unique physical device matches, along with sensor selections, user-defined names and recorded history. Airzone failures are isolated from WifiModule control.
+- Interactive air-quality charts display timestamped readings. Weekly schedules include a visual timeline, fixed speeds and bypass, multi-day copying, an active profile summary, and compatibility with saved Off modes.
+
 ## 1.0.1
 
 - Resolve building timezones with Home Assistant's async timezone helper during setup and configuration flows, keeping timezone file reads off the event loop. Pass the resolved `tzinfo` to the controller without a second lookup.

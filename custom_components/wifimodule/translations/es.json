@@ -231,7 +231,7 @@
   },
   "options": {
     "step": {
-      "init": {
+      "regulation": {
         "title": "Regulación por sensores",
         "description": "CO₂: ppm. TVOC: solo ppb. Humedad: %. CAI es opcional y un valor mayor debe significar peor calidad; confirma su escala antes de seleccionarlo. Los grupos vacíos se ignoran.",
         "data": {
@@ -257,10 +257,42 @@
           "minimum_interval": "Intervalo mínimo entre órdenes (segundos)",
           "stale_seconds": "Antigüedad máxima de sensores (segundos)"
         }
+      },
+      "init": {
+        "title": "Configurar Jeremias",
+        "menu_options": {
+          "regulation": "Sensores y umbrales",
+          "airzone": "Conectar o cambiar Airzone Cloud",
+          "airzone_disconnect": "Desconectar Airzone Cloud"
+        }
+      },
+      "airzone": {
+        "title": "Conectar Airzone Cloud",
+        "description": "Conexión opcional de solo lectura para CO₂, TVOC y humedad. Usa tus credenciales de Airzone. Esto añade consultas a tu cuenta, incluso si ya utilizas la integración oficial.",
+        "data": {
+          "username": "Correo de Airzone",
+          "password": "Contraseña de Airzone"
+        }
+      },
+      "airzone_installation": {
+        "title": "Elegir instalación Airzone",
+        "description": "Selecciona la instalación que contiene los sensores AirQ.",
+        "data": {
+          "installation_id": "Instalación"
+        }
+      },
+      "airzone_disconnect": {
+        "title": "Desconectar Airzone Cloud",
+        "description": "Se eliminarán las credenciales de Airzone guardadas en Jeremias. Los sensores AirQ dejarán de recibir datos. Revisa las selecciones de regulación si utilizas estos sensores."
       }
     },
     "error": {
-      "invalid_automatic_config": "Comprueba unidades y rangos: mínima ≤ máxima, objetivo < demanda máxima y tiempos de bajada ≥ subida."
+      "invalid_automatic_config": "Comprueba unidades y rangos: mínima ≤ máxima, objetivo < demanda máxima y tiempos de bajada ≥ subida.",
+      "airzone_invalid_auth": "Credenciales de Airzone rechazadas.",
+      "airzone_cannot_connect": "No se pudo leer la cuenta de Airzone.",
+      "airzone_rate_limited": "Airzone ha limitado las consultas. Inténtalo más tarde.",
+      "airzone_no_installations": "No hay instalaciones disponibles.",
+      "airzone_already_configured": "Esta instalación Airzone ya está conectada a otra entrada de Jeremias. Puedes seleccionar sus sensores desde esta entrada."
     }
   }
 }

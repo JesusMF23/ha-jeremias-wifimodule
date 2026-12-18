@@ -26,7 +26,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         ):
             items.append(Telemetry(entry.runtime_data, unit, key))
     async_add_entities(items)
-    await async_setup_airq(entry, async_add_entities)
+    await async_setup_airq(hass, entry, async_add_entities)
 
 
 class Telemetry(UnitEntity, SensorEntity):

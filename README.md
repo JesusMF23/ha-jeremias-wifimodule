@@ -19,10 +19,10 @@ This project was developed predominantly through **vibe coding**, using AI agent
 | Setup | UI sign-in; building discovery; multiple installations; multiple units per installation; reauthentication and reconfiguration |
 | Native controls | Fan with seven levels and off; automatic or manual mode; return to schedule; bypass; timed override; five-minute boost; active profile selector |
 | Telemetry | Per-unit power, actual speed, boost, bypass, errors, filter counter, last communication and AQS values when valid |
-| Weekly programming | Load a profile; edit daily time/mode transitions; copy a day to another day; activate profiles; reject stale edits |
+| Weekly programming | Load a profile; edit daily fixed speeds or saved modes with bypass; copy to multiple days and preview the week; activate profiles; reject stale edits |
 | Profiles | Create, rename and delete inactive profiles |
 | Modes | Create/edit speed, automatic/manual operation, bypass, colour and name; delete unused modes |
-| History | HA Recorder air-quality graphs; optional manufacturer-cloud chart/table when provided by the equipment/account, with date ranges up to 366 days |
+| History | Interactive HA Recorder air-quality graphs; optional manufacturer-cloud chart/table when provided by the equipment/account, with date ranges up to 366 days |
 | Other | English/Spanish UI; local JSON export of the loaded programming; redacted diagnostics |
 
 Controls act on **every unit in the selected building**, as the website API does. Sensor entities report each unit separately. The native unit automatic mode is separate from the new Home Assistant sensor regulation.
@@ -42,6 +42,19 @@ Control already uses the account credentials configured for **wifimodule.eu**.
 No ventilation unit LAN IP is configured, so a DHCP address change does not change
 the control endpoint. Internet/cloud access is still required; an independent
 local/offline fallback is not implemented.
+
+## Optional Airzone Cloud readings
+
+Jeremias can independently connect to your Airzone Cloud account to read AirQ CO₂ (ppm), TVOC (ppb), and humidity (%). It is disabled until you configure it. Sensor regulation works with compatible entities from any Home Assistant integration, including installations that have no Airzone account.
+
+1. Go to Settings → Devices & services → Jeremias / WifiModule → Configure.
+2. Select **Connect or change Airzone Cloud**, enter your Airzone email and password, and choose the Airzone installation containing your AirQ sensors.
+3. After the entry reloads, wait for the AirQ entities to appear. Select the desired sensors under **Sensors and thresholds** or in the Jeremias panel.
+4. To change the account or installation, repeat the connection flow. Use **Disconnect Airzone Cloud** to remove its saved credentials. AirQ measurements then become unavailable.
+
+Jeremias owns its own authenticated HTTP client and session, with no access to the official Airzone Cloud integration's credentials or client. Both integrations may be installed simultaneously. The additional traffic to `https://m.airzonecloud.com` is one status request per discovered AirQ per polling cycle (at least 60 seconds between cycles), installation inventory every 15 minutes, plus authentication and token renewal as needed. Requests are serialized and spaced by at least two seconds per connection. HTTP 429 pauses requests for at least five minutes or the returned numeric Retry-After period. Rejected authentication pauses retries for 15 minutes. Credentials stay in the Home Assistant configuration. The optional connection only reads data and failures affect AirQ availability independently of the ventilation cloud. If you have multiple Jeremias entries, connect a given Airzone installation once and select its HA sensors from the other entries.
+
+**Upgrading from 1.0.x:** configure Airzone explicitly after updating. Jeremias recognizes previously registered AirQ devices by physical device ID in its own registry and reuses their independent entity identifiers whenever the match is unique, preserving names, history and saved sensor selections. Review sensor availability before relying on Automatic. If a device cannot be matched uniquely, select the newly available entities. Existing general sensors, manual controls and vendor schedules continue to work.
 
 ## Requirements
 
@@ -63,13 +76,13 @@ Repository: `https://github.com/JesusMF23/ha-jeremias-wifimodule`.
 5. Go to Settings → Devices & services → Add integration → **Jeremias / WifiModule**.
 6. Enter your WifiModule email/password in the Home Assistant form and select your building. Add the integration again for another building.
 
-HACS custom repositories and inclusion in the default catalogue are different: default catalogue submission has not been performed.
+The [default catalogue submission](https://github.com/hacs/default/pull/12282) is pending review. In Home Assistant 2026.11 and later, use Settings → Marketplace and add the repository as a custom repository.
 
 ### Manual installation
 
 Copy the entire `custom_components/wifimodule` directory into `/config/custom_components/wifimodule`. Do not nest another `wifimodule` directory inside it. Restart Home Assistant. For a new installation, follow steps 5–6 above. When upgrading, back up the existing folder and preserve the integration entry and credentials. No YAML, copied browser cookie or API key is needed.
 
-The `jeremias-wifimodule-1.0.1-install.zip` distribution contains the `custom_components` directory and license. Extract it into the Home Assistant configuration directory, preserving that structure.
+The versioned `jeremias-wifimodule-<version>-install.zip` distribution contains the `custom_components` directory and license. Extract it into the Home Assistant configuration directory, preserving that structure.
 
 ## Use
 
@@ -107,8 +120,6 @@ Report a failure with HA/integration versions, a redacted diagnostic file and st
 Development: install `requirements-dev.txt` under Python 3.14, run `pytest -q`, `ruff check .`, and `ruff format --check .`. See [validation](docs/VALIDATION.md) for the remaining release acceptance work.
 
 MIT licensed. Brand names identify compatible products; no affiliation or endorsement is claimed.
-
-AirQ gas readings: when Airzone Cloud is configured, the same integration reuses its session for read-only device status polling every 60 seconds, exposing native CO₂ (ppm), TVOC (ppb), and humidity sensors. No additional credentials or integration are needed. Missing, disconnected, or failed readings become unavailable.
 
 Use **Edit name** on a sensor card to save its device name in Home Assistant. Cards, charts and diagnostics use the name while entity IDs and history remain unchanged. **Cancel** discards the edit.
 

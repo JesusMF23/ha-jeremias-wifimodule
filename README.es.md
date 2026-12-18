@@ -21,15 +21,30 @@ Este proyecto se ha desarrollado **mayoritariamente mediante vibe coding**, util
 
 Las órdenes afectan a **todos los equipos de la instalación seleccionada**, igual que en la web. El modo «Automático (sondas del equipo)» corresponde al recuperador. La nueva «Regulación por sensores» es independiente y usa las entidades seleccionadas de Home Assistant.
 
-## Regulación automática con Airzone
+## Regulación automática por sensores
 
 Desde el panel **Jeremias → Regulación por sensores → Sensores y umbrales**, selecciona las entidades reales, guarda los ajustes y activa **Automático**. También puedes configurar los sensores desde las opciones de la integración y ajustar modo/umbrales mediante las nuevas entidades nativas. La primera instalación queda en **Manual**, sin sensores preseleccionados. No cambian los identificadores ni las llamadas del widget existente.
 
-Se combinan todas las zonas por su mayor demanda normalizada: CO₂ en ppm, TVOC en ppb, humedad opcional en % y CAI opcional. El CAI no sustituye mediciones CO₂/TVOC; úsalo únicamente si conoces la escala y un valor mayor significa peor calidad. La ampliación reutiliza la sesión existente de Airzone Cloud para consultar las lecturas AirQ y publicar CO₂, TVOC y humedad, aunque la integración oficial solo muestre parte de ellas. No solicita otra cuenta ni modifica Airzone.
+Se combinan todas las zonas por su mayor demanda normalizada: CO₂ en ppm, TVOC en ppb, humedad opcional en % y CAI opcional. El CAI no sustituye mediciones CO₂/TVOC; úsalo únicamente si conoces la escala y un valor mayor significa peor calidad. La conexión opcional e independiente de Airzone Cloud permite publicar las mediciones AirQ de CO₂, TVOC y humedad. También puedes seleccionar sensores compatibles de cualquier integración.
 
 Incluye velocidades 0–7, límites mínimo/máximo, filtrado, histéresis, confirmación de subida y bajada, intervalo entre órdenes y diagnóstico de variable/zona. **Manual** toma la velocidad reportada y la mantiene sin caducidad, guardándola para restaurarla tras reiniciar. Los controles directos pausan la regulación antes de ejecutar su orden. **Horario Jeremias** devuelve explícitamente el control a la programación.
 
 [Funcionamiento, valores iniciales y fallos](docs/AUTOMATIC_CONTROL.md). La instalación mediante HACS, las lecturas AirQ y la persistencia tras un reinicio real están verificadas en una instalación. La nube ha confirmado cambios de velocidad y retorno temporizado a Automático. Las comprobaciones físicas y de funcionamiento continuado están en la [lista de aceptación 1.0.0](docs/RELEASE_1_0_CHECKLIST.md).
+
+## Conexión opcional a Airzone Cloud
+
+Esta conexión está desactivada hasta que la configures.
+
+1. En **Ajustes → Dispositivos y servicios → Jeremias / WifiModule → Configurar**, elige **Conectar o cambiar Airzone Cloud**.
+2. Introduce el correo y la contraseña de tu cuenta Airzone y elige la instalación con tus sensores AirQ.
+3. Tras recargar la integración, espera a que aparezcan los sensores y selecciónalos en **Sensores y umbrales** o en el panel Jeremias.
+4. Para actualizar las credenciales o cambiar de instalación, vuelve al mismo flujo. **Desconectar Airzone Cloud** elimina las credenciales guardadas y deja de recibir las mediciones.
+
+Jeremias utiliza su propio cliente HTTP y su propia sesión, con credenciales explícitas. Puede coexistir con la integración oficial de Airzone Cloud. Añade consultas a `https://m.airzonecloud.com`: una petición de estado por AirQ en cada ciclo (al menos 60 segundos entre ciclos), descubrimiento de dispositivos cada 15 minutos, autenticación y renovación de tokens. Las peticiones se realizan en serie, con al menos dos segundos entre ellas por conexión. Si Airzone limita las consultas (HTTP 429), se respetan al menos cinco minutos de pausa o el valor numérico de Retry-After. Las credenciales rechazadas tienen una pausa de 15 minutos. La conexión es de solo lectura y sus fallos afectan a la disponibilidad de los AirQ de forma independiente al control de ventilación. Si tienes varias entradas Jeremias, conecta cada instalación Airzone una sola vez y selecciona sus entidades de HA desde las demás.
+
+**Actualización desde 1.0.x:** después de actualizar, configura explícitamente Airzone. Jeremias busca coincidencias únicas por identificador físico en los dispositivos que ya tenía registrados y conserva las entidades, nombres, historial y selecciones guardadas cuando es posible. Comprueba las lecturas antes de usar Automático. Si no se puede identificar de forma inequívoca un dispositivo, selecciona las nuevas entidades.
+
+En Home Assistant 2026.11 o posterior instala o actualiza el repositorio personalizado desde **Ajustes → Marketplace**.
 
 ## Instalación manual
 
